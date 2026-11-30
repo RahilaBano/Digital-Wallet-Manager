@@ -1,9 +1,70 @@
-
 #include <iostream>
+#include <string>
+#include <vector>
+#include <limits>
+
 using namespace std;
+
+// Account structure
+struct Account
+{
+    int accountID;
+    string name;
+    string phone;
+    double balance;
+};
+
+// Function to create an account
+void createAccount(vector<Account>& accounts, int& nextAccountID)
+{
+    Account newAccount;
+
+    newAccount.accountID = nextAccountID;
+    newAccount.balance = 0.0;
+
+    cout << "\n========== CREATE ACCOUNT ==========\n";
+
+    cout << "Enter account holder name: ";
+    getline(cin, newAccount.name);
+
+    cout << "Enter phone number: ";
+    getline(cin, newAccount.phone);
+
+    accounts.push_back(newAccount);
+
+    cout << "\nAccount created successfully!\n";
+    cout << "Your Account ID: " << newAccount.accountID << endl;
+
+    nextAccountID++;
+}
+
+// Function to display all accounts
+void displayAccounts(const vector<Account>& accounts)
+{
+    cout << "\n========== ALL ACCOUNTS ==========\n";
+
+    if (accounts.empty())
+    {
+        cout << "No accounts found!\n";
+        return;
+    }
+
+    for (int i = 0; i < accounts.size(); i++)
+    {
+        cout << "\nAccount ID: " << accounts[i].accountID;
+        cout << "\nName: " << accounts[i].name;
+        cout << "\nPhone: " << accounts[i].phone;
+        cout << "\nBalance: Rs. " << accounts[i].balance;
+        cout << "\n----------------------------------\n";
+    }
+}
+
 
 int main()
 {
+    vector<Account> accounts;
+
+    int nextAccountID = 1001;
     int choice;
 
     do
@@ -20,7 +81,8 @@ int main()
         cout << "6. Transfer Money\n";
         cout << "7. Payment Management\n";
         cout << "8. Transaction History\n";
-        cout << "9. Exit\n";
+cout << "9. Display All Accounts\n";
+cout << "10. Exit\n";
 
         cout << "\nEnter your choice: ";
         cin >> choice;
@@ -28,43 +90,48 @@ int main()
         switch (choice)
         {
             case 1:
-                cout << "Create Account selected.\n";
+                cin.ignore(numeric_limits<streamsize>::max(), '\n');
+                createAccount(accounts, nextAccountID);
                 break;
 
             case 2:
-                cout << "Login selected.\n";
+                cout << "Login feature coming soon.\n";
                 break;
 
             case 3:
-                cout << "Check Balance selected.\n";
+                cout << "Check Balance feature coming soon.\n";
                 break;
 
             case 4:
-                cout << "Deposit Money selected.\n";
+                cout << "Deposit feature coming soon.\n";
                 break;
 
             case 5:
-                cout << "Withdraw Money selected.\n";
+                cout << "Withdrawal feature coming soon.\n";
                 break;
 
             case 6:
-                cout << "Transfer Money selected.\n";
+                cout << "Transfer feature coming soon.\n";
                 break;
 
             case 7:
-                cout << "Payment Management selected.\n";
+                cout << "Payment Management coming soon.\n";
                 break;
 
             case 8:
-                cout << "Transaction History selected.\n";
+                cout << "Transaction History coming soon.\n";
                 break;
 
             case 9:
-                cout << "Thank you for using Digital Wallet Manager!\n";
-                break;
+    displayAccounts(accounts);
+    break;
 
-            default:
-                cout << "Invalid choice! Please try again.\n";
+case 10:
+    cout << "Thank you for using Digital Wallet Manager!\n";
+    break;
+
+default:
+    cout << "Invalid choice! Please try again.\n";
         }
 
     } while (choice != 9);
