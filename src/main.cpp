@@ -90,6 +90,50 @@ void searchAccount(const vector<Account>& accounts)
         cout << "\nAccount not found!\n";
     }
 }
+// Function to deposit money
+void depositMoney(vector<Account>& accounts)
+{
+    int accountID;
+    double amount;
+    bool found = false;
+
+    cout << "\n========== DEPOSIT MONEY ==========\n";
+
+    cout << "Enter Account ID: ";
+    cin >> accountID;
+
+    for (int i = 0; i < accounts.size(); i++)
+    {
+        if (accounts[i].accountID == accountID)
+        {
+            found = true;
+
+            cout << "Account Holder: " << accounts[i].name << endl;
+            cout << "Current Balance: Rs. " << accounts[i].balance << endl;
+
+            cout << "Enter deposit amount: Rs. ";
+            cin >> amount;
+
+            if (amount <= 0)
+            {
+                cout << "\nInvalid amount! Deposit must be greater than zero.\n";
+                return;
+            }
+
+            accounts[i].balance += amount;
+
+            cout << "\nDeposit successful!\n";
+            cout << "New Balance: Rs. " << accounts[i].balance << endl;
+
+            break;
+        }
+    }
+
+    if (!found)
+    {
+        cout << "\nAccount not found!\n";
+    }
+}
 
 
 
@@ -136,8 +180,8 @@ int main()
                 break;
 
             case 4:
-                cout << "Deposit feature coming soon.\n";
-                break;
+               depositMoney(accounts);
+               break;
 
             case 5:
                 cout << "Withdrawal feature coming soon.\n";
