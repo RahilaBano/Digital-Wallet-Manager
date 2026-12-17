@@ -135,6 +135,61 @@ void depositMoney(vector<Account>& accounts)
     }
 }
 
+// Function to withdraw money
+void withdrawMoney(vector<Account>& accounts)
+{
+    int accountID;
+    double amount;
+    bool found = false;
+
+    cout << "\n========== WITHDRAW MONEY ==========\n";
+
+    cout << "Enter Account ID: ";
+    cin >> accountID;
+
+    for (int i = 0; i < accounts.size(); i++)
+    {
+        if (accounts[i].accountID == accountID)
+        {
+            found = true;
+
+            cout << "Account Holder: " << accounts[i].name << endl;
+            cout << "Current Balance: Rs. "
+                 << accounts[i].balance << endl;
+
+            cout << "Enter withdrawal amount: Rs. ";
+            cin >> amount;
+
+            if (amount <= 0)
+            {
+                cout << "\nInvalid amount! "
+                     << "Enter an amount greater than zero.\n";
+                return;
+            }
+
+            if (amount > accounts[i].balance)
+            {
+                cout << "\nInsufficient balance!\n";
+                return;
+            }
+
+            accounts[i].balance -= amount;
+
+            cout << "\nWithdrawal successful!\n";
+            cout << "Remaining Balance: Rs. "
+                 << accounts[i].balance << endl;
+
+            break;
+        }
+    }
+
+    if (!found)
+    {
+        cout << "\nAccount not found!\n";
+    }
+}
+
+
 
 
 int main()
@@ -183,10 +238,9 @@ int main()
                depositMoney(accounts);
                break;
 
-            case 5:
-                cout << "Withdrawal feature coming soon.\n";
-                break;
-
+             case 5:
+               withdrawMoney(accounts);
+               break;
             case 6:
                 cout << "Transfer feature coming soon.\n";
                 break;
