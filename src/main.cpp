@@ -59,6 +59,39 @@ void displayAccounts(const vector<Account>& accounts)
     }
 }
 
+// Function to search for an account by ID
+void searchAccount(const vector<Account>& accounts)
+{
+    int searchID;
+    bool found = false;
+
+    cout << "\n========== SEARCH ACCOUNT ==========\n";
+
+    cout << "Enter Account ID: ";
+    cin >> searchID;
+
+    for (int i = 0; i < accounts.size(); i++)
+    {
+        if (accounts[i].accountID == searchID)
+        {
+            cout << "\nAccount Found!\n";
+            cout << "Account ID: " << accounts[i].accountID << endl;
+            cout << "Name: " << accounts[i].name << endl;
+            cout << "Phone: " << accounts[i].phone << endl;
+            cout << "Balance: Rs. " << accounts[i].balance << endl;
+
+            found = true;
+            break;
+        }
+    }
+
+    if (!found)
+    {
+        cout << "\nAccount not found!\n";
+    }
+}
+
+
 
 int main()
 {
@@ -81,9 +114,9 @@ int main()
         cout << "6. Transfer Money\n";
         cout << "7. Payment Management\n";
         cout << "8. Transaction History\n";
-cout << "9. Display All Accounts\n";
-cout << "10. Exit\n";
-
+        cout << "9. Display All Accounts\n";
+        cout << "10. Search Account by ID\n";
+        cout << "11. Exit\n";
         cout << "\nEnter your choice: ";
         cin >> choice;
 
@@ -126,7 +159,11 @@ cout << "10. Exit\n";
     displayAccounts(accounts);
     break;
 
-case 10:
+ case 10:
+    searchAccount(accounts);
+    break;
+
+case 11:
     cout << "Thank you for using Digital Wallet Manager!\n";
     break;
 
@@ -134,7 +171,7 @@ default:
     cout << "Invalid choice! Please try again.\n";
         }
 
-    } while (choice != 9);
+    } while (choice != 11);
 
     return 0;
 }
