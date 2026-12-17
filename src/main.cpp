@@ -189,6 +189,94 @@ void withdrawMoney(vector<Account>& accounts)
     }
 }
 
+ // Function to transfer money between accounts
+void transferMoney(vector<Account>& accounts)
+{
+    int senderID, receiverID;
+    int senderIndex = -1;
+    int receiverIndex = -1;
+    double amount;
+
+    cout << "\n========== TRANSFER MONEY ==========\n";
+
+    cout << "Enter Sender Account ID: ";
+    cin >> senderID;
+
+    cout << "Enter Receiver Account ID: ";
+    cin >> receiverID;
+
+    // Find both accounts
+    for (int i = 0; i < accounts.size(); i++)
+    {
+        if (accounts[i].accountID == senderID)
+        {
+            senderIndex = i;
+        }
+
+        if (accounts[i].accountID == receiverID)
+        {
+            receiverIndex = i;
+        }
+    }
+
+    // Check whether sender exists
+    if (senderIndex == -1)
+    {
+        cout << "\nSender account not found!\n";
+        return;
+    }
+
+    // Check whether receiver exists
+    if (receiverIndex == -1)
+    {
+        cout << "\nReceiver account not found!\n";
+        return;
+    }
+
+    // Prevent transferring to the same account
+    if (senderIndex == receiverIndex)
+    {
+        cout << "\nCannot transfer money to the same account!\n";
+        return;
+    }
+
+    cout << "\nSender: " << accounts[senderIndex].name << endl;
+    cout << "Receiver: " << accounts[receiverIndex].name << endl;
+
+    cout << "Sender Balance: Rs. "
+         << accounts[senderIndex].balance << endl;
+
+    cout << "\nEnter transfer amount: Rs. ";
+    cin >> amount;
+
+    // Validate amount
+    if (amount <= 0)
+    {
+        cout << "\nInvalid amount! Enter an amount greater than zero.\n";
+        return;
+    }
+
+    // Check sufficient balance
+    if (amount > accounts[senderIndex].balance)
+    {
+        cout << "\nInsufficient balance!\n";
+        return;
+    }
+
+    // Perform transfer
+    accounts[senderIndex].balance -= amount;
+    accounts[receiverIndex].balance += amount;
+
+    cout << "\nTransfer successful!\n";
+
+    cout << "Sender's Remaining Balance: Rs. "
+         << accounts[senderIndex].balance << endl;
+
+    cout << "Receiver's New Balance: Rs. "
+         << accounts[receiverIndex].balance << endl;
+}
+
+
 
 
 
@@ -241,9 +329,9 @@ int main()
              case 5:
                withdrawMoney(accounts);
                break;
-            case 6:
-                cout << "Transfer feature coming soon.\n";
-                break;
+             case 6:
+    transferMoney(accounts);
+    break;
 
             case 7:
                 cout << "Payment Management coming soon.\n";
