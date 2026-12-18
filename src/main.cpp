@@ -2,6 +2,7 @@
 #include <string>
 #include <vector>
 #include <limits>
+#include <fstream>
 
 using namespace std;
 
@@ -48,6 +49,211 @@ struct UndoNode
     UndoNode* next;
 };
 
+// ==================== FILE HANDLING FUNCTIONS ====================
+
+// Save all accounts to ../../data/accounts.txt
+void saveAccounts(const vector<Account>& accounts)
+{
+    ofstream outFile("../data/accounts.txt");
+
+    if (!outFile)
+    {
+        cout << "Error: Could not open ../data/accounts.txt for saving!\n";
+        return;
+    }
+
+    for (int i = 0; i < accounts.size(); i++)
+    {
+        outFile << accounts[i].accountID << endl;
+        outFile << accounts[i].name << endl;
+        outFile << accounts[i].phone << endl;
+        outFile << accounts[i].balance << endl;
+    }
+
+    outFile.close();
+}
+
+// Load all accounts from ../data/accounts.txt
+void loadAccounts(vector<Account>& accounts, int& nextAccountID)
+{
+    ifstream inFile("../data/accounts.txt");
+
+    if (!inFile)
+    {
+        return; // File doesn't exist yet or is empty; start fresh
+    }
+
+    Account acc;
+    while (inFile >> acc.accountID)
+    {
+        inFile.ignore(numeric_limits<streamsize>::max(), '\n');
+        getline(inFile, acc.name);
+        getline(inFile, acc.phone);
+        inFile >> acc.balance;
+
+        accounts.push_back(acc);
+
+        // Keep nextAccountID ahead of the highest loaded ID
+        if (acc.accountID >= nextAccountID)
+        {
+            nextAccountID = acc.accountID + 1;
+        }
+    }
+
+    inFile.close();
+}
+
+// Save all transactions (Linked List) to ../data/transactions.txt
+void saveTransactions(Transaction* head)
+{
+    ofstream outFile("../data/transactions.txt");
+
+    if (!outFile)
+    {
+        cout << "Error: Could not open ../data/transactions.txt for saving!\n";
+        return;
+    }
+
+    Transaction* temp = head;
+    while (temp != NULL)
+    {
+        outFile << temp->transactionID << endl;
+        outFile << temp->type << endl;
+        outFile << temp->accountID << endl;
+        outFile << temp->relatedAccountID << endl;
+        outFile << temp->amount << endl;
+
+        temp = temp->next;
+    }
+
+    outFile.close();
+}
+
+// Load all transactions (Linked List) from ../data/transactions.txt
+void loadTransactions(Transaction*& head, int& nextTransactionID)
+{
+    ifstream inFile("../data/transactions.txt");
+
+    if (!inFile)
+    {
+        return;
+    }
+
+    int id, accID, relAccID;
+    string type;
+    double amount;
+
+    while (inFile >> id)
+    {
+        inFile.ignore(numeric_limits<streamsize>::max(), '\n');
+        getline(inFile, type);
+        inFile >> accID >> relAccID >> amount;
+
+        Transaction* newTransaction = new Transaction;
+        newTransaction->transactionID = id;
+        newTransaction->type = type;
+        newTransaction->accountID = accID;
+        newTransaction->relatedAccountID = relAccID;
+        newTransaction->amount = amount;
+        newTransaction->next = NULL;
+
+        if (head == NULL)
+        {
+            head = newTransaction;
+        }
+        else
+        {
+            Transaction* temp = head;
+            while (temp->next != NULL)
+            {
+                temp = temp->next;
+            }
+            temp->next = newTransaction;
+        }
+
+        if (id >= nextTransactionID)
+        {
+            nextTransactionID = id + 1;
+        }
+    }
+
+    inFile.close();
+}
+
+// Save all pending payments (Queue) to ../data/pending_payments.txt
+void savePendingPayments(Payment* front)
+{
+    ofstream outFile("../data/pending_payments.txt");
+
+    if (!outFile)
+    {
+        cout << "Error: Could not open ../data/pending_payments.txt for saving!\n";
+        return;
+    }
+
+    Payment* temp = front;
+    while (temp != NULL)
+    {
+        outFile << temp->paymentID << endl;
+        outFile << temp->accountID << endl;
+        outFile << temp->billType << endl;
+        outFile << temp->amount << endl;
+
+        temp = temp->next;
+    }
+
+    outFile.close();
+}
+
+// Load all pending payments (Queue) from ../data/pending_payments.txt
+void loadPendingPayments(Payment*& front, Payment*& rear, int& nextPaymentID)
+{
+    ifstream inFile("../data/pending_payments.txt");
+
+    if (!inFile)
+    {
+        return;
+    }
+
+    int payID, accID;
+    string billType;
+    double amount;
+
+    while (inFile >> payID >> accID)
+    {
+        inFile.ignore(numeric_limits<streamsize>::max(), '\n');
+        getline(inFile, billType);
+        inFile >> amount;
+
+        Payment* newPayment = new Payment;
+        newPayment->paymentID = payID;
+        newPayment->accountID = accID;
+        newPayment->billType = billType;
+        newPayment->amount = amount;
+        newPayment->next = NULL;
+
+        if (front == NULL)
+        {
+            front = newPayment;
+            rear = newPayment;
+        }
+        else
+        {
+            rear->next = newPayment;
+            rear = newPayment;
+        }
+
+        if (payID >= nextPaymentID)
+        {
+            nextPaymentID = payID + 1;
+        }
+    }
+
+    inFile.close();
+}
+
+// ==================== ACCOUNT FUNCTIONS ====================
+
 // Function to create an account
 void createAccount(vector<Account>& accounts, int& nextAccountID)
 {
@@ -92,6 +298,8 @@ void displayAccounts(const vector<Account>& accounts)
         cout << "\n----------------------------------\n";
     }
 }
+
+// ==================== TRANSACTION LINKED LIST ====================
 
 // Function to add a transaction to the linked list
 void addTransaction(Transaction*& head, int& nextTransactionID,
@@ -156,6 +364,8 @@ void displayTransactionHistory(Transaction* head)
         temp = temp->next;
     }
 }
+
+// ==================== PAYMENT QUEUE (FIFO) ====================
 
 // Function to add a pending payment to the queue (Enqueue)
 void addPendingPayment(Payment*& front, Payment*& rear,
@@ -366,6 +576,8 @@ void paymentManagementMenu(Payment*& front, Payment*& rear,
     } while (subChoice != 4);
 }
 
+// ==================== UNDO STACK (LIFO) ====================
+
 // Function to push a completed action onto the undo stack
 void pushUndo(UndoNode*& top, string type, int accountID,
               int relatedAccountID, double amount)
@@ -456,6 +668,8 @@ void undoLastTransaction(UndoNode*& top, vector<Account>& accounts)
     delete temp;
 }
 
+// ==================== SEARCH & BALANCE ====================
+
 // Function to search for an account by ID
 void searchAccount(const vector<Account>& accounts)
 {
@@ -519,6 +733,8 @@ void checkBalance(const vector<Account>& accounts)
         cout << "\nAccount not found!\n";
     }
 }
+
+// ==================== FINANCIAL OPERATIONS ====================
 
 // Function to deposit money
 void depositMoney(vector<Account>& accounts,
@@ -728,6 +944,8 @@ void transferMoney(vector<Account>& accounts,
     cout << "Receiver's New Balance: Rs. " << accounts[receiverIndex].balance << endl;
 }
 
+// ==================== MAIN FUNCTION ====================
+
 int main()
 {
     vector<Account> accounts;
@@ -741,6 +959,11 @@ int main()
     int nextAccountID = 1001;
     int nextTransactionID = 1;
     int choice;
+
+    // Load saved data on startup
+    loadAccounts(accounts, nextAccountID);
+    loadTransactions(transactionHead, nextTransactionID);
+    loadPendingPayments(front, rear, nextPaymentID);
 
     do
     {
@@ -813,7 +1036,10 @@ int main()
                 break;
 
             case 12:
-                cout << "Thank you for using Digital Wallet Manager!\n";
+                saveAccounts(accounts);
+                saveTransactions(transactionHead);
+                savePendingPayments(front);
+                cout << "Data saved. Thank you for using Digital Wallet Manager!\n";
                 break;
 
             default:
