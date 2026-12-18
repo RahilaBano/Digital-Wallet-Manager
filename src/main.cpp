@@ -175,6 +175,44 @@ void searchAccount(const vector<Account>& accounts)
         cout << "\nAccount not found!\n";
     }
 }
+
+// Function to check account balance
+void checkBalance(const vector<Account>& accounts)
+{
+    int accountID;
+    bool found = false;
+
+    cout << "\n========== CHECK BALANCE ==========\n";
+
+    cout << "Enter Account ID: ";
+    cin >> accountID;
+
+    for (int i = 0; i < accounts.size(); i++)
+    {
+        if (accounts[i].accountID == accountID)
+        {
+            found = true;
+
+            cout << "\nAccount Found!\n";
+            cout << "Account Holder: "
+                 << accounts[i].name << endl;
+
+            cout << "Account ID: "
+                 << accounts[i].accountID << endl;
+
+            cout << "Available Balance: Rs. "
+                 << accounts[i].balance << endl;
+
+            break;
+        }
+    }
+
+    if (!found)
+    {
+        cout << "\nAccount not found!\n";
+    }
+}
+
 // Function to deposit money
 void depositMoney(vector<Account>& accounts,
                   Transaction*& transactionHead,
@@ -424,9 +462,9 @@ int choice;
                 cout << "Login feature coming soon.\n";
                 break;
 
-            case 3:
-                cout << "Check Balance feature coming soon.\n";
-                break;
+           case 3:
+    checkBalance(accounts);
+    break;
  case 4:
     depositMoney(accounts, transactionHead, nextTransactionID);
     break;
