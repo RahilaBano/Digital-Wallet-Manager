@@ -37,6 +37,16 @@ struct Payment
     Payment* next;
 };
 
+// Undo Stack Node (LIFO)
+struct UndoNode
+{
+    string type;          // "Deposit", "Withdrawal", "Transfer"
+    int accountID;        // Main account (or sender for transfer)
+    int relatedAccountID; // Receiver for transfer (0 otherwise)
+    double amount;
+
+    UndoNode* next;
+};
 
 // Function to create an account
 void createAccount(vector<Account>& accounts, int& nextAccountID)
@@ -131,27 +141,22 @@ void displayTransactionHistory(Transaction* head)
 
     while (temp != NULL)
     {
-        cout << "\nTransaction ID: "
-             << temp->transactionID;
-
+        cout << "\nTransaction ID: " << temp->transactionID;
         cout << "\nType: " << temp->type;
-
-        cout << "\nAccount ID: "
-             << temp->accountID;
+        cout << "\nAccount ID: " << temp->accountID;
 
         if (temp->relatedAccountID != 0)
         {
-            cout << "\nRelated Account ID: "
-                 << temp->relatedAccountID;
+            cout << "\nRelated Account ID: " << temp->relatedAccountID;
         }
 
         cout << "\nAmount: Rs. " << temp->amount;
-
         cout << "\n----------------------------------\n";
 
         temp = temp->next;
     }
 }
+
 // Function to add a pending payment to the queue (Enqueue)
 void addPendingPayment(Payment*& front, Payment*& rear,
                        int& nextPaymentID,
@@ -223,6 +228,7 @@ void addPendingPayment(Payment*& front, Payment*& rear,
 
     nextPaymentID++;
 }
+
 // Function to display all pending payments in the queue
 void displayPendingPayments(Payment* front)
 {
@@ -247,6 +253,7 @@ void displayPendingPayments(Payment* front)
         temp = temp->next;
     }
 }
+
 // Function to process the next pending payment (Dequeue)
 void processNextPayment(Payment*& front, Payment*& rear,
                         vector<Account>& accounts,
@@ -314,6 +321,7 @@ void processNextPayment(Payment*& front, Payment*& rear,
 
     delete temp;
 }
+
 // Sub-menu for Payment Management (Queue operations)
 void paymentManagementMenu(Payment*& front, Payment*& rear,
                            int& nextPaymentID,
@@ -358,6 +366,95 @@ void paymentManagementMenu(Payment*& front, Payment*& rear,
     } while (subChoice != 4);
 }
 
+// Function to push a completed action onto the undo stack
+void pushUndo(UndoNode*& top, string type, int accountID,
+              int relatedAccountID, double amount)
+{
+    UndoNode* newNode = new UndoNode;
+    newNode->type = type;
+    newNode->accountID = accountID;
+    newNode->relatedAccountID = relatedAccountID;
+    newNode->amount = amount;
+    newNode->next = top;
+    top = newNode;
+}
+
+// Function to undo the last transaction (Pop from stack)
+void undoLastTransaction(UndoNode*& top, vector<Account>& accounts)
+{
+    cout << "\n========== UNDO LAST TRANSACTION ==========\n";
+
+    if (top == NULL)
+    {
+        cout << "Nothing to undo!\n";
+        return;
+    }
+
+    UndoNode* temp = top;
+
+    if (temp->type == "Deposit")
+    {
+        for (int i = 0; i < accounts.size(); i++)
+        {
+            if (accounts[i].accountID == temp->accountID)
+            {
+                if (accounts[i].balance < temp->amount)
+                {
+                    cout << "Cannot undo deposit: insufficient balance.\n";
+                    return;
+                }
+                accounts[i].balance -= temp->amount;
+                cout << "Undid Deposit of Rs. " << temp->amount
+                     << " from Account " << temp->accountID << ".\n";
+                cout << "Updated Balance: Rs. " << accounts[i].balance << endl;
+                break;
+            }
+        }
+    }
+    else if (temp->type == "Withdrawal")
+    {
+        for (int i = 0; i < accounts.size(); i++)
+        {
+            if (accounts[i].accountID == temp->accountID)
+            {
+                accounts[i].balance += temp->amount;
+                cout << "Undid Withdrawal of Rs. " << temp->amount
+                     << " for Account " << temp->accountID << ".\n";
+                cout << "Updated Balance: Rs. " << accounts[i].balance << endl;
+                break;
+            }
+        }
+    }
+    else if (temp->type == "Transfer")
+    {
+        int senderIndex = -1, receiverIndex = -1;
+        for (int i = 0; i < accounts.size(); i++)
+        {
+            if (accounts[i].accountID == temp->accountID) senderIndex = i;
+            if (accounts[i].accountID == temp->relatedAccountID) receiverIndex = i;
+        }
+
+        if (senderIndex != -1 && receiverIndex != -1)
+        {
+            if (accounts[receiverIndex].balance < temp->amount)
+            {
+                cout << "Cannot undo transfer: receiver has insufficient balance.\n";
+                return;
+            }
+            accounts[senderIndex].balance += temp->amount;
+            accounts[receiverIndex].balance -= temp->amount;
+            cout << "Undid Transfer of Rs. " << temp->amount
+                 << " from " << temp->accountID
+                 << " to " << temp->relatedAccountID << ".\n";
+            cout << "Sender Balance: Rs. " << accounts[senderIndex].balance << endl;
+            cout << "Receiver Balance: Rs. " << accounts[receiverIndex].balance << endl;
+        }
+    }
+
+    // Pop the node and free memory
+    top = top->next;
+    delete temp;
+}
 
 // Function to search for an account by ID
 void searchAccount(const vector<Account>& accounts)
@@ -409,14 +506,9 @@ void checkBalance(const vector<Account>& accounts)
             found = true;
 
             cout << "\nAccount Found!\n";
-            cout << "Account Holder: "
-                 << accounts[i].name << endl;
-
-            cout << "Account ID: "
-                 << accounts[i].accountID << endl;
-
-            cout << "Available Balance: Rs. "
-                 << accounts[i].balance << endl;
+            cout << "Account Holder: " << accounts[i].name << endl;
+            cout << "Account ID: " << accounts[i].accountID << endl;
+            cout << "Available Balance: Rs. " << accounts[i].balance << endl;
 
             break;
         }
@@ -431,7 +523,8 @@ void checkBalance(const vector<Account>& accounts)
 // Function to deposit money
 void depositMoney(vector<Account>& accounts,
                   Transaction*& transactionHead,
-                  int& nextTransactionID)
+                  int& nextTransactionID,
+                  UndoNode*& undoTop)
 {
     int accountID;
     double amount;
@@ -460,15 +553,18 @@ void depositMoney(vector<Account>& accounts,
                 return;
             }
 
-           // Update account balance
-accounts[i].balance += amount;
+            // Update account balance
+            accounts[i].balance += amount;
 
-// Record transaction
-addTransaction(transactionHead, nextTransactionID,
-               "Deposit", accountID, 0, amount);
+            // Record transaction
+            addTransaction(transactionHead, nextTransactionID,
+                           "Deposit", accountID, 0, amount);
 
-cout << "\nDeposit successful!\n";
-cout << "New Balance: Rs. " << accounts[i].balance << endl;
+            // Push to undo stack
+            pushUndo(undoTop, "Deposit", accountID, 0, amount);
+
+            cout << "\nDeposit successful!\n";
+            cout << "New Balance: Rs. " << accounts[i].balance << endl;
 
             break;
         }
@@ -481,9 +577,10 @@ cout << "New Balance: Rs. " << accounts[i].balance << endl;
 }
 
 // Function to withdraw money
- void withdrawMoney(vector<Account>& accounts,
+void withdrawMoney(vector<Account>& accounts,
                    Transaction*& transactionHead,
-                   int& nextTransactionID)
+                   int& nextTransactionID,
+                   UndoNode*& undoTop)
 {
     int accountID;
     double amount;
@@ -501,16 +598,14 @@ cout << "New Balance: Rs. " << accounts[i].balance << endl;
             found = true;
 
             cout << "Account Holder: " << accounts[i].name << endl;
-            cout << "Current Balance: Rs. "
-                 << accounts[i].balance << endl;
+            cout << "Current Balance: Rs. " << accounts[i].balance << endl;
 
             cout << "Enter withdrawal amount: Rs. ";
             cin >> amount;
 
             if (amount <= 0)
             {
-                cout << "\nInvalid amount! "
-                     << "Enter an amount greater than zero.\n";
+                cout << "\nInvalid amount! Enter an amount greater than zero.\n";
                 return;
             }
 
@@ -520,16 +615,18 @@ cout << "New Balance: Rs. " << accounts[i].balance << endl;
                 return;
             }
 
-             // Deduct amount from account balance
-accounts[i].balance -= amount;
+            // Deduct amount from account balance
+            accounts[i].balance -= amount;
 
-// Record transaction
-addTransaction(transactionHead, nextTransactionID,
-               "Withdrawal", accountID, 0, amount);
+            // Record transaction
+            addTransaction(transactionHead, nextTransactionID,
+                           "Withdrawal", accountID, 0, amount);
 
-cout << "\nWithdrawal successful!\n";
-cout << "Remaining Balance: Rs. "
-     << accounts[i].balance << endl;
+            // Push to undo stack
+            pushUndo(undoTop, "Withdrawal", accountID, 0, amount);
+
+            cout << "\nWithdrawal successful!\n";
+            cout << "Remaining Balance: Rs. " << accounts[i].balance << endl;
 
             break;
         }
@@ -541,10 +638,11 @@ cout << "Remaining Balance: Rs. "
     }
 }
 
- // Function to transfer money between accounts
- void transferMoney(vector<Account>& accounts,
+// Function to transfer money between accounts
+void transferMoney(vector<Account>& accounts,
                    Transaction*& transactionHead,
-                   int& nextTransactionID)
+                   int& nextTransactionID,
+                   UndoNode*& undoTop)
 {
     int senderID, receiverID;
     int senderIndex = -1;
@@ -596,9 +694,7 @@ cout << "Remaining Balance: Rs. "
 
     cout << "\nSender: " << accounts[senderIndex].name << endl;
     cout << "Receiver: " << accounts[receiverIndex].name << endl;
-
-    cout << "Sender Balance: Rs. "
-         << accounts[senderIndex].balance << endl;
+    cout << "Sender Balance: Rs. " << accounts[senderIndex].balance << endl;
 
     cout << "\nEnter transfer amount: Rs. ";
     cin >> amount;
@@ -620,35 +716,31 @@ cout << "Remaining Balance: Rs. "
     // Perform transfer
     accounts[senderIndex].balance -= amount;
     accounts[receiverIndex].balance += amount;
+
     addTransaction(transactionHead, nextTransactionID,
-               "Transfer", senderID, receiverID, amount);
+                   "Transfer", senderID, receiverID, amount);
+
+    // Push to undo stack
+    pushUndo(undoTop, "Transfer", senderID, receiverID, amount);
 
     cout << "\nTransfer successful!\n";
-
-    cout << "Sender's Remaining Balance: Rs. "
-         << accounts[senderIndex].balance << endl;
-
-    cout << "Receiver's New Balance: Rs. "
-         << accounts[receiverIndex].balance << endl;
+    cout << "Sender's Remaining Balance: Rs. " << accounts[senderIndex].balance << endl;
+    cout << "Receiver's New Balance: Rs. " << accounts[receiverIndex].balance << endl;
 }
-
-
-
-
 
 int main()
 {
-   vector<Account> accounts;
+    vector<Account> accounts;
 
-Transaction* transactionHead = NULL;
-Payment* front = NULL;
-Payment* rear = NULL;
+    Transaction* transactionHead = NULL;
+    Payment* front = NULL;
+    Payment* rear = NULL;
+    UndoNode* undoTop = NULL;
 
-int nextPaymentID = 1;
-
-int nextAccountID = 1001;
-int nextTransactionID = 1;
-int choice;
+    int nextPaymentID = 1;
+    int nextAccountID = 1001;
+    int nextTransactionID = 1;
+    int choice;
 
     do
     {
@@ -666,7 +758,8 @@ int choice;
         cout << "8. Transaction History\n";
         cout << "9. Display All Accounts\n";
         cout << "10. Search Account by ID\n";
-        cout << "11. Exit\n";
+        cout << "11. Undo Last Transaction\n";
+        cout << "12. Exit\n";
         cout << "\nEnter your choice: ";
         cin >> choice;
 
@@ -681,47 +774,53 @@ int choice;
                 cout << "Login feature coming soon.\n";
                 break;
 
-           case 3:
-    checkBalance(accounts);
-    break;
- case 4:
-    depositMoney(accounts, transactionHead, nextTransactionID);
-    break;
+            case 3:
+                checkBalance(accounts);
+                break;
 
-case 5:
-    withdrawMoney(accounts, transactionHead, nextTransactionID);
-    break;
+            case 4:
+                depositMoney(accounts, transactionHead, nextTransactionID, undoTop);
+                break;
 
-case 6:
-    transferMoney(accounts, transactionHead, nextTransactionID);
-    break;
+            case 5:
+                withdrawMoney(accounts, transactionHead, nextTransactionID, undoTop);
+                break;
+
+            case 6:
+                transferMoney(accounts, transactionHead, nextTransactionID, undoTop);
+                break;
 
             case 7:
-    paymentManagementMenu(front, rear, nextPaymentID,
-                          accounts, transactionHead,
-                          nextTransactionID);
-    break;
-             case 8:
-    displayTransactionHistory(transactionHead);
-    break;
+                paymentManagementMenu(front, rear, nextPaymentID,
+                                      accounts, transactionHead,
+                                      nextTransactionID);
+                break;
+
+            case 8:
+                displayTransactionHistory(transactionHead);
+                break;
+
             case 9:
-    displayAccounts(accounts);
-    break;
+                displayAccounts(accounts);
+                break;
 
- case 10:
-    searchAccount(accounts);
-    break;
+            case 10:
+                searchAccount(accounts);
+                break;
 
-case 11:
-    cout << "Thank you for using Digital Wallet Manager!\n";
-    break;
+            case 11:
+                undoLastTransaction(undoTop, accounts);
+                break;
 
-default:
-    cout << "Invalid choice! Please try again.\n";
+            case 12:
+                cout << "Thank you for using Digital Wallet Manager!\n";
+                break;
+
+            default:
+                cout << "Invalid choice! Please try again.\n";
         }
 
-    } while (choice != 11);
+    } while (choice != 12);
 
     return 0;
 }
-
