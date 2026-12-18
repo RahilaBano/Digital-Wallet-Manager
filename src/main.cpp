@@ -14,6 +14,19 @@ struct Account
     double balance;
 };
 
+// Transaction Node
+struct Transaction
+{
+    int transactionID;
+    string type;
+    int accountID;
+    int relatedAccountID;
+    double amount;
+
+    Transaction* next;
+};
+
+
 // Function to create an account
 void createAccount(vector<Account>& accounts, int& nextAccountID)
 {
@@ -59,6 +72,78 @@ void displayAccounts(const vector<Account>& accounts)
     }
 }
 
+// Function to add a transaction to the linked list
+void addTransaction(Transaction*& head, int& nextTransactionID,
+                    string type, int accountID,
+                    int relatedAccountID, double amount)
+{
+    Transaction* newTransaction = new Transaction;
+
+    newTransaction->transactionID = nextTransactionID;
+    newTransaction->type = type;
+    newTransaction->accountID = accountID;
+    newTransaction->relatedAccountID = relatedAccountID;
+    newTransaction->amount = amount;
+    newTransaction->next = NULL;
+
+    if (head == NULL)
+    {
+        head = newTransaction;
+    }
+    else
+    {
+        Transaction* temp = head;
+
+        while (temp->next != NULL)
+        {
+            temp = temp->next;
+        }
+
+        temp->next = newTransaction;
+    }
+
+    nextTransactionID++;
+}
+
+// Function to display transaction history
+void displayTransactionHistory(Transaction* head)
+{
+    cout << "\n========== TRANSACTION HISTORY ==========\n";
+
+    if (head == NULL)
+    {
+        cout << "No transactions found!\n";
+        return;
+    }
+
+    Transaction* temp = head;
+
+    while (temp != NULL)
+    {
+        cout << "\nTransaction ID: "
+             << temp->transactionID;
+
+        cout << "\nType: " << temp->type;
+
+        cout << "\nAccount ID: "
+             << temp->accountID;
+
+        if (temp->relatedAccountID != 0)
+        {
+            cout << "\nRelated Account ID: "
+                 << temp->relatedAccountID;
+        }
+
+        cout << "\nAmount: Rs. " << temp->amount;
+
+        cout << "\n----------------------------------\n";
+
+        temp = temp->next;
+    }
+}
+
+
+
 // Function to search for an account by ID
 void searchAccount(const vector<Account>& accounts)
 {
@@ -91,7 +176,9 @@ void searchAccount(const vector<Account>& accounts)
     }
 }
 // Function to deposit money
-void depositMoney(vector<Account>& accounts)
+void depositMoney(vector<Account>& accounts,
+                  Transaction*& transactionHead,
+                  int& nextTransactionID)
 {
     int accountID;
     double amount;
@@ -120,10 +207,15 @@ void depositMoney(vector<Account>& accounts)
                 return;
             }
 
-            accounts[i].balance += amount;
+           // Update account balance
+accounts[i].balance += amount;
 
-            cout << "\nDeposit successful!\n";
-            cout << "New Balance: Rs. " << accounts[i].balance << endl;
+// Record transaction
+addTransaction(transactionHead, nextTransactionID,
+               "Deposit", accountID, 0, amount);
+
+cout << "\nDeposit successful!\n";
+cout << "New Balance: Rs. " << accounts[i].balance << endl;
 
             break;
         }
@@ -136,7 +228,9 @@ void depositMoney(vector<Account>& accounts)
 }
 
 // Function to withdraw money
-void withdrawMoney(vector<Account>& accounts)
+ void withdrawMoney(vector<Account>& accounts,
+                   Transaction*& transactionHead,
+                   int& nextTransactionID)
 {
     int accountID;
     double amount;
@@ -173,11 +267,16 @@ void withdrawMoney(vector<Account>& accounts)
                 return;
             }
 
-            accounts[i].balance -= amount;
+             // Deduct amount from account balance
+accounts[i].balance -= amount;
 
-            cout << "\nWithdrawal successful!\n";
-            cout << "Remaining Balance: Rs. "
-                 << accounts[i].balance << endl;
+// Record transaction
+addTransaction(transactionHead, nextTransactionID,
+               "Withdrawal", accountID, 0, amount);
+
+cout << "\nWithdrawal successful!\n";
+cout << "Remaining Balance: Rs. "
+     << accounts[i].balance << endl;
 
             break;
         }
@@ -190,7 +289,9 @@ void withdrawMoney(vector<Account>& accounts)
 }
 
  // Function to transfer money between accounts
-void transferMoney(vector<Account>& accounts)
+ void transferMoney(vector<Account>& accounts,
+                   Transaction*& transactionHead,
+                   int& nextTransactionID)
 {
     int senderID, receiverID;
     int senderIndex = -1;
@@ -266,6 +367,8 @@ void transferMoney(vector<Account>& accounts)
     // Perform transfer
     accounts[senderIndex].balance -= amount;
     accounts[receiverIndex].balance += amount;
+    addTransaction(transactionHead, nextTransactionID,
+               "Transfer", senderID, receiverID, amount);
 
     cout << "\nTransfer successful!\n";
 
@@ -282,10 +385,13 @@ void transferMoney(vector<Account>& accounts)
 
 int main()
 {
-    vector<Account> accounts;
+   vector<Account> accounts;
 
-    int nextAccountID = 1001;
-    int choice;
+Transaction* transactionHead = NULL;
+
+int nextAccountID = 1001;
+int nextTransactionID = 1;
+int choice;
 
     do
     {
@@ -321,26 +427,25 @@ int main()
             case 3:
                 cout << "Check Balance feature coming soon.\n";
                 break;
+ case 4:
+    depositMoney(accounts, transactionHead, nextTransactionID);
+    break;
 
-            case 4:
-               depositMoney(accounts);
-               break;
+case 5:
+    withdrawMoney(accounts, transactionHead, nextTransactionID);
+    break;
 
-             case 5:
-               withdrawMoney(accounts);
-               break;
-             case 6:
-    transferMoney(accounts);
+case 6:
+    transferMoney(accounts, transactionHead, nextTransactionID);
     break;
 
             case 7:
                 cout << "Payment Management coming soon.\n";
                 break;
 
-            case 8:
-                cout << "Transaction History coming soon.\n";
-                break;
-
+             case 8:
+    displayTransactionHistory(transactionHead);
+    break;
             case 9:
     displayAccounts(accounts);
     break;
