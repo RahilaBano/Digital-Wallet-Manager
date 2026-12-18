@@ -15,6 +15,7 @@ struct Account
     string pin;
     double balance;
 };
+
 // Transaction Node
 struct Transaction
 {
@@ -51,7 +52,7 @@ struct UndoNode
 
 // ==================== FILE HANDLING FUNCTIONS ====================
 
-// Save all accounts to ../../data/accounts.txt
+// Save all accounts to ../data/accounts.txt
 void saveAccounts(const vector<Account>& accounts)
 {
     ofstream outFile("../data/accounts.txt");
@@ -254,6 +255,65 @@ void loadPendingPayments(Payment*& front, Payment*& rear, int& nextPaymentID)
     inFile.close();
 }
 
+// Append a processed bill payment to ../data/completed_payments.txt
+void saveCompletedPayment(const Payment* p)
+{
+    ofstream outFile("../data/completed_payments.txt", ios::app);
+
+    if (!outFile)
+    {
+        cout << "Error: Could not open ../data/completed_payments.txt!\n";
+        return;
+    }
+
+    outFile << p->paymentID << endl;
+    outFile << p->accountID << endl;
+    outFile << p->billType << endl;
+    outFile << p->amount << endl;
+
+    outFile.close();
+}
+
+// Read and display all completed payments from ../data/completed_payments.txt
+void displayCompletedPayments()
+{
+    ifstream inFile("../data/completed_payments.txt");
+
+    cout << "\n========== COMPLETED PAYMENTS ==========\n";
+
+    if (!inFile)
+    {
+        cout << "No completed payments found!\n";
+        return;
+    }
+
+    int payID, accID;
+    string billType;
+    double amount;
+    bool hasRecords = false;
+
+    while (inFile >> payID >> accID)
+    {
+        inFile.ignore(numeric_limits<streamsize>::max(), '\n');
+        getline(inFile, billType);
+        inFile >> amount;
+
+        hasRecords = true;
+        cout << "\nPayment ID: " << payID;
+        cout << "\nAccount ID: " << accID;
+        cout << "\nBill Type: " << billType;
+        cout << "\nAmount Paid: Rs. " << amount;
+        cout << "\n----------------------------------\n";
+    }
+
+    if (!hasRecords)
+    {
+        cout << "No completed payments found!\n";
+    }
+
+    inFile.close();
+}
+
 // ==================== ACCOUNT FUNCTIONS ====================
 
 // Function to create an account
@@ -271,6 +331,7 @@ void createAccount(vector<Account>& accounts, int& nextAccountID)
 
     cout << "Enter phone number: ";
     getline(cin, newAccount.phone);
+
     cout << "Set a 4-digit PIN: ";
     getline(cin, newAccount.pin);
 
@@ -302,6 +363,7 @@ void displayAccounts(const vector<Account>& accounts)
         cout << "\n----------------------------------\n";
     }
 }
+
 // Function to sort and display accounts using Bubble Sort
 void sortAndDisplayAccounts(const vector<Account>& accounts)
 {
@@ -364,6 +426,7 @@ void sortAndDisplayAccounts(const vector<Account>& accounts)
         cout << "\n----------------------------------\n";
     }
 }
+
 // ==================== TRANSACTION LINKED LIST ====================
 
 // Function to add a transaction to the linked list
@@ -581,6 +644,9 @@ void processNextPayment(Payment*& front, Payment*& rear,
                    "Bill Payment (" + front->billType + ")",
                    front->accountID, 0, front->amount);
 
+    // Save to completed_payments.txt before dequeuing
+    saveCompletedPayment(front);
+
     cout << "\nPayment processed successfully!\n";
     cout << "Remaining Balance: Rs. " << accounts[accountIndex].balance << endl;
 
@@ -612,7 +678,8 @@ void paymentManagementMenu(Payment*& front, Payment*& rear,
         cout << "1. Add Pending Payment\n";
         cout << "2. Display Pending Payments\n";
         cout << "3. Process Next Payment\n";
-        cout << "4. Back to Main Menu\n";
+        cout << "4. Display Completed Payments\n";
+        cout << "5. Back to Main Menu\n";
         cout << "\nEnter your choice: ";
         cin >> subChoice;
 
@@ -632,13 +699,17 @@ void paymentManagementMenu(Payment*& front, Payment*& rear,
                 break;
 
             case 4:
+                displayCompletedPayments();
+                break;
+
+            case 5:
                 cout << "Returning to main menu...\n";
                 break;
 
             default:
                 cout << "Invalid choice! Please try again.\n";
         }
-    } while (subChoice != 4);
+    } while (subChoice != 5);
 }
 
 // ==================== UNDO STACK (LIFO) ====================
@@ -798,6 +869,7 @@ void checkBalance(const vector<Account>& accounts)
         cout << "\nAccount not found!\n";
     }
 }
+
 // Function to login to an account using Account ID and PIN
 void loginAccount(vector<Account>& accounts,
                   Transaction*& transactionHead,
@@ -914,6 +986,7 @@ void loginAccount(vector<Account>& accounts,
         }
     } while (subChoice != 4);
 }
+
 // ==================== FINANCIAL OPERATIONS ====================
 
 // Function to deposit money
@@ -1175,8 +1248,8 @@ int main()
                 break;
 
             case 2:
-    loginAccount(accounts, transactionHead, nextTransactionID, undoTop);
-    break;
+                loginAccount(accounts, transactionHead, nextTransactionID, undoTop);
+                break;
 
             case 3:
                 checkBalance(accounts);
