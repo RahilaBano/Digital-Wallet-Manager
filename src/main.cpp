@@ -12,9 +12,9 @@ struct Account
     int accountID;
     string name;
     string phone;
+    string pin;
     double balance;
 };
-
 // Transaction Node
 struct Transaction
 {
@@ -67,6 +67,7 @@ void saveAccounts(const vector<Account>& accounts)
         outFile << accounts[i].accountID << endl;
         outFile << accounts[i].name << endl;
         outFile << accounts[i].phone << endl;
+        outFile << accounts[i].pin << endl;
         outFile << accounts[i].balance << endl;
     }
 
@@ -89,6 +90,7 @@ void loadAccounts(vector<Account>& accounts, int& nextAccountID)
         inFile.ignore(numeric_limits<streamsize>::max(), '\n');
         getline(inFile, acc.name);
         getline(inFile, acc.phone);
+        getline(inFile, acc.pin);
         inFile >> acc.balance;
 
         accounts.push_back(acc);
@@ -269,6 +271,8 @@ void createAccount(vector<Account>& accounts, int& nextAccountID)
 
     cout << "Enter phone number: ";
     getline(cin, newAccount.phone);
+    cout << "Set a 4-digit PIN: ";
+    getline(cin, newAccount.pin);
 
     accounts.push_back(newAccount);
 
@@ -733,7 +737,122 @@ void checkBalance(const vector<Account>& accounts)
         cout << "\nAccount not found!\n";
     }
 }
+// Function to login to an account using Account ID and PIN
+void loginAccount(vector<Account>& accounts,
+                  Transaction*& transactionHead,
+                  int& nextTransactionID,
+                  UndoNode*& undoTop)
+{
+    int accountID;
+    string enteredPIN;
+    int accountIndex = -1;
 
+    cout << "\n========== LOGIN ==========\n";
+    cout << "Enter Account ID: ";
+    cin >> accountID;
+
+    for (int i = 0; i < accounts.size(); i++)
+    {
+        if (accounts[i].accountID == accountID)
+        {
+            accountIndex = i;
+            break;
+        }
+    }
+
+    if (accountIndex == -1)
+    {
+        cout << "\nAccount not found!\n";
+        return;
+    }
+
+    cin.ignore(numeric_limits<streamsize>::max(), '\n');
+    cout << "Enter PIN: ";
+    getline(cin, enteredPIN);
+
+    if (enteredPIN != accounts[accountIndex].pin)
+    {
+        cout << "\nIncorrect PIN! Access denied.\n";
+        return;
+    }
+
+    cout << "\nLogin successful! Welcome, "
+         << accounts[accountIndex].name << "!\n";
+
+    int subChoice;
+    do
+    {
+        cout << "\n---------- MY ACCOUNT ("
+             << accounts[accountIndex].accountID << ") ----------\n";
+        cout << "1. View Balance\n";
+        cout << "2. Deposit Money\n";
+        cout << "3. Withdraw Money\n";
+        cout << "4. Logout\n";
+        cout << "\nEnter your choice: ";
+        cin >> subChoice;
+
+        switch (subChoice)
+        {
+            case 1:
+                cout << "\nAvailable Balance: Rs. "
+                     << accounts[accountIndex].balance << endl;
+                break;
+
+            case 2:
+            {
+                double amount;
+                cout << "Enter deposit amount: Rs. ";
+                cin >> amount;
+                if (amount <= 0)
+                {
+                    cout << "\nInvalid amount!\n";
+                }
+                else
+                {
+                    accounts[accountIndex].balance += amount;
+                    addTransaction(transactionHead, nextTransactionID,
+                                   "Deposit", accountID, 0, amount);
+                    pushUndo(undoTop, "Deposit", accountID, 0, amount);
+                    cout << "\nDeposit successful! New Balance: Rs. "
+                         << accounts[accountIndex].balance << endl;
+                }
+                break;
+            }
+
+            case 3:
+            {
+                double amount;
+                cout << "Enter withdrawal amount: Rs. ";
+                cin >> amount;
+                if (amount <= 0)
+                {
+                    cout << "\nInvalid amount!\n";
+                }
+                else if (amount > accounts[accountIndex].balance)
+                {
+                    cout << "\nInsufficient balance!\n";
+                }
+                else
+                {
+                    accounts[accountIndex].balance -= amount;
+                    addTransaction(transactionHead, nextTransactionID,
+                                   "Withdrawal", accountID, 0, amount);
+                    pushUndo(undoTop, "Withdrawal", accountID, 0, amount);
+                    cout << "\nWithdrawal successful! Remaining Balance: Rs. "
+                         << accounts[accountIndex].balance << endl;
+                }
+                break;
+            }
+
+            case 4:
+                cout << "\nLogged out successfully.\n";
+                break;
+
+            default:
+                cout << "Invalid choice! Please try again.\n";
+        }
+    } while (subChoice != 4);
+}
 // ==================== FINANCIAL OPERATIONS ====================
 
 // Function to deposit money
@@ -994,8 +1113,8 @@ int main()
                 break;
 
             case 2:
-                cout << "Login feature coming soon.\n";
-                break;
+    loginAccount(accounts, transactionHead, nextTransactionID, undoTop);
+    break;
 
             case 3:
                 checkBalance(accounts);
