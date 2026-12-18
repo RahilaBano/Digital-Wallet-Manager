@@ -26,6 +26,17 @@ struct Transaction
     Transaction* next;
 };
 
+// Pending Payment Queue Node
+struct Payment
+{
+    int paymentID;
+    int accountID;
+    string billType;
+    double amount;
+
+    Payment* next;
+};
+
 
 // Function to create an account
 void createAccount(vector<Account>& accounts, int& nextAccountID)
@@ -141,7 +152,211 @@ void displayTransactionHistory(Transaction* head)
         temp = temp->next;
     }
 }
+// Function to add a pending payment to the queue (Enqueue)
+void addPendingPayment(Payment*& front, Payment*& rear,
+                       int& nextPaymentID,
+                       const vector<Account>& accounts)
+{
+    int accountID;
+    string billType;
+    double amount;
+    bool found = false;
 
+    cout << "\n========== ADD PENDING PAYMENT ==========\n";
+
+    cout << "Enter Account ID: ";
+    cin >> accountID;
+
+    // Verify that the account exists
+    for (int i = 0; i < accounts.size(); i++)
+    {
+        if (accounts[i].accountID == accountID)
+        {
+            found = true;
+            break;
+        }
+    }
+
+    if (!found)
+    {
+        cout << "\nAccount not found!\n";
+        return;
+    }
+
+    // Clear input buffer before reading bill type with spaces
+    cin.ignore(numeric_limits<streamsize>::max(), '\n');
+
+    cout << "Enter bill type (e.g., Electricity, Gas, Water): ";
+    getline(cin, billType);
+
+    cout << "Enter payment amount: Rs. ";
+    cin >> amount;
+
+    if (amount <= 0)
+    {
+        cout << "\nInvalid amount! Payment must be greater than zero.\n";
+        return;
+    }
+
+    // Create a new payment node
+    Payment* newPayment = new Payment;
+    newPayment->paymentID = nextPaymentID;
+    newPayment->accountID = accountID;
+    newPayment->billType = billType;
+    newPayment->amount = amount;
+    newPayment->next = NULL;
+
+    // Insert at the rear of the queue
+    if (front == NULL)
+    {
+        front = newPayment;
+        rear = newPayment;
+    }
+    else
+    {
+        rear->next = newPayment;
+        rear = newPayment;
+    }
+
+    cout << "\nPending payment added successfully!\n";
+    cout << "Payment ID: " << nextPaymentID << endl;
+
+    nextPaymentID++;
+}
+// Function to display all pending payments in the queue
+void displayPendingPayments(Payment* front)
+{
+    cout << "\n========== PENDING PAYMENTS ==========\n";
+
+    if (front == NULL)
+    {
+        cout << "No pending payments found!\n";
+        return;
+    }
+
+    Payment* temp = front;
+
+    while (temp != NULL)
+    {
+        cout << "\nPayment ID: " << temp->paymentID;
+        cout << "\nAccount ID: " << temp->accountID;
+        cout << "\nBill Type: " << temp->billType;
+        cout << "\nAmount: Rs. " << temp->amount;
+        cout << "\n----------------------------------\n";
+
+        temp = temp->next;
+    }
+}
+// Function to process the next pending payment (Dequeue)
+void processNextPayment(Payment*& front, Payment*& rear,
+                        vector<Account>& accounts,
+                        Transaction*& transactionHead,
+                        int& nextTransactionID)
+{
+    cout << "\n========== PROCESS NEXT PAYMENT ==========\n";
+
+    if (front == NULL)
+    {
+        cout << "No pending payments to process!\n";
+        return;
+    }
+
+    int accountIndex = -1;
+
+    // Find the account associated with the front payment
+    for (int i = 0; i < accounts.size(); i++)
+    {
+        if (accounts[i].accountID == front->accountID)
+        {
+            accountIndex = i;
+            break;
+        }
+    }
+
+    if (accountIndex == -1)
+    {
+        cout << "Account ID " << front->accountID << " not found!\n";
+        return;
+    }
+
+    cout << "Next Payment ID: " << front->paymentID << endl;
+    cout << "Account Holder: " << accounts[accountIndex].name << endl;
+    cout << "Bill Type: " << front->billType << endl;
+    cout << "Amount Due: Rs. " << front->amount << endl;
+    cout << "Available Balance: Rs. " << accounts[accountIndex].balance << endl;
+
+    // Check balance before processing
+    if (accounts[accountIndex].balance < front->amount)
+    {
+        cout << "\nInsufficient balance! Payment remains in queue.\n";
+        return;
+    }
+
+    // Deduct balance and record in transaction history
+    accounts[accountIndex].balance -= front->amount;
+
+    addTransaction(transactionHead, nextTransactionID,
+                   "Bill Payment (" + front->billType + ")",
+                   front->accountID, 0, front->amount);
+
+    cout << "\nPayment processed successfully!\n";
+    cout << "Remaining Balance: Rs. " << accounts[accountIndex].balance << endl;
+
+    // Dequeue the processed node
+    Payment* temp = front;
+    front = front->next;
+
+    // If the queue is now empty, reset rear
+    if (front == NULL)
+    {
+        rear = NULL;
+    }
+
+    delete temp;
+}
+// Sub-menu for Payment Management (Queue operations)
+void paymentManagementMenu(Payment*& front, Payment*& rear,
+                           int& nextPaymentID,
+                           vector<Account>& accounts,
+                           Transaction*& transactionHead,
+                           int& nextTransactionID)
+{
+    int subChoice;
+
+    do
+    {
+        cout << "\n---------- PAYMENT MANAGEMENT ----------\n";
+        cout << "1. Add Pending Payment\n";
+        cout << "2. Display Pending Payments\n";
+        cout << "3. Process Next Payment\n";
+        cout << "4. Back to Main Menu\n";
+        cout << "\nEnter your choice: ";
+        cin >> subChoice;
+
+        switch (subChoice)
+        {
+            case 1:
+                addPendingPayment(front, rear, nextPaymentID, accounts);
+                break;
+
+            case 2:
+                displayPendingPayments(front);
+                break;
+
+            case 3:
+                processNextPayment(front, rear, accounts,
+                                   transactionHead, nextTransactionID);
+                break;
+
+            case 4:
+                cout << "Returning to main menu...\n";
+                break;
+
+            default:
+                cout << "Invalid choice! Please try again.\n";
+        }
+    } while (subChoice != 4);
+}
 
 
 // Function to search for an account by ID
@@ -426,6 +641,10 @@ int main()
    vector<Account> accounts;
 
 Transaction* transactionHead = NULL;
+Payment* front = NULL;
+Payment* rear = NULL;
+
+int nextPaymentID = 1;
 
 int nextAccountID = 1001;
 int nextTransactionID = 1;
@@ -478,9 +697,10 @@ case 6:
     break;
 
             case 7:
-                cout << "Payment Management coming soon.\n";
-                break;
-
+    paymentManagementMenu(front, rear, nextPaymentID,
+                          accounts, transactionHead,
+                          nextTransactionID);
+    break;
              case 8:
     displayTransactionHistory(transactionHead);
     break;
