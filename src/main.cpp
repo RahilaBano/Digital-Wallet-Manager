@@ -302,7 +302,68 @@ void displayAccounts(const vector<Account>& accounts)
         cout << "\n----------------------------------\n";
     }
 }
+// Function to sort and display accounts using Bubble Sort
+void sortAndDisplayAccounts(const vector<Account>& accounts)
+{
+    cout << "\n========== SORT ACCOUNTS ==========\n";
 
+    if (accounts.empty())
+    {
+        cout << "No accounts found!\n";
+        return;
+    }
+
+    int sortChoice;
+    cout << "1. Sort by Balance (Highest to Lowest)\n";
+    cout << "2. Sort by Name (A to Z)\n";
+    cout << "\nEnter your choice: ";
+    cin >> sortChoice;
+
+    if (sortChoice != 1 && sortChoice != 2)
+    {
+        cout << "\nInvalid choice!\n";
+        return;
+    }
+
+    // Work on a copy so the original order stays intact
+    vector<Account> sorted = accounts;
+    int n = sorted.size();
+
+    // Bubble Sort
+    for (int i = 0; i < n - 1; i++)
+    {
+        for (int j = 0; j < n - i - 1; j++)
+        {
+            bool shouldSwap = false;
+
+            if (sortChoice == 1 && sorted[j].balance < sorted[j + 1].balance)
+            {
+                shouldSwap = true; // Descending balance
+            }
+            else if (sortChoice == 2 && sorted[j].name > sorted[j + 1].name)
+            {
+                shouldSwap = true; // Alphabetical A-Z
+            }
+
+            if (shouldSwap)
+            {
+                Account temp = sorted[j];
+                sorted[j] = sorted[j + 1];
+                sorted[j + 1] = temp;
+            }
+        }
+    }
+
+    cout << "\n========== SORTED ACCOUNTS ==========\n";
+    for (int i = 0; i < n; i++)
+    {
+        cout << "\nAccount ID: " << sorted[i].accountID;
+        cout << "\nName: " << sorted[i].name;
+        cout << "\nPhone: " << sorted[i].phone;
+        cout << "\nBalance: Rs. " << sorted[i].balance;
+        cout << "\n----------------------------------\n";
+    }
+}
 // ==================== TRANSACTION LINKED LIST ====================
 
 // Function to add a transaction to the linked list
@@ -1101,7 +1162,8 @@ int main()
         cout << "9. Display All Accounts\n";
         cout << "10. Search Account by ID\n";
         cout << "11. Undo Last Transaction\n";
-        cout << "12. Exit\n";
+        cout << "12. Sort Accounts\n";
+        cout << "13. Exit\n";
         cout << "\nEnter your choice: ";
         cin >> choice;
 
@@ -1155,6 +1217,10 @@ int main()
                 break;
 
             case 12:
+                sortAndDisplayAccounts(accounts);
+                break;
+
+            case 13:
                 saveAccounts(accounts);
                 saveTransactions(transactionHead);
                 savePendingPayments(front);
@@ -1165,7 +1231,7 @@ int main()
                 cout << "Invalid choice! Please try again.\n";
         }
 
-    } while (choice != 12);
+    } while (choice != 13);
 
     return 0;
 }
